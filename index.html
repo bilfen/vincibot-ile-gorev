@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VinciBot Görev Kodlama</title>
+<meta name="claude:search" content="Okul öncesi ve ilkokul için VinciBot robotlu bir kodlama oyunu. Çocuklar bir görev kartı seçer, robotu ileri, geri, sağa ve sola komutlarıyla 6x4'lük renkli mat üzerinde hedeflere götürür. Çevre temizliği, orman, sağlık, afet, denizaltı ve çiftlik görevleri vardır; tek ya da iki oyuncuyla oynanır. Açılışta grup rol kartları (Rota Tasarımcısı, Kodlayıcı, Robot Uygulayıcısı, Hata Avcısı) gösterilir. Bee-Bot ve kart tabanlı robot yolu oyunlarına benzer.">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff6ea;--ink:#1b2350;--navy:#142859;--or:#f39a1e;--or2:#e07b00;--card:#fff;--mat:#f1f2f1;--g:#b3b3b3;--ok:#2e9f4a;--p2:#2f7fe0}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14183a;--ink:#f3f1ea;--card:#212754}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14183a;--ink:#f3f1ea;--card:#212754}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--or);color:#fff;flex-wrap:wrap}
+header .logo{display:flex}
+header .logo img{height:50px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+header h1{margin:0;font-size:28px;line-height:1.05;font-weight:800}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.22);padding:8px 16px;border-radius:12px;font-weight:700;min-height:44px}
+</style>
+<header>
+  <span class="logo"><img src="img/bilfen_logo.png" alt="Bilfen Eğitim Kurumları"></span>
+  <h1>VinciBot Görev Kodlama</h1>
+  <span class="sp"></span>
+  <button id="backBtn" class="hidden">← Görev kartları</button>
+</header>
+
+<!-- ============ AÇILIŞ: GRUP GÖREV KARTLARI ============ -->
+<style>
+#roles{max-width:1240px;margin:0 auto;padding:18px 16px 40px;text-align:center}
+#roles h2{margin:4px 0 0;font-size:42px;line-height:1.05}
+#roles>p{margin:6px auto 16px;font-size:19px;max-width:700px}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:min(1000px,calc((100vh - 300px)*1.55));margin:0 auto}
+@media(max-width:620px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.rc{position:relative;border-radius:22px;padding:0;transition:transform .2s;animation:rin .5s backwards}
+.rc:nth-child(2){animation-delay:.12s}.rc:nth-child(3){animation-delay:.24s}.rc:nth-child(4){animation-delay:.36s}
+@keyframes rin{from{opacity:0;transform:translateY(24px) scale(.95)}}
+.rc img{width:100%;display:block;border-radius:22px}
+.rc:hover{transform:translateY(-4px) rotate(-.6deg)}
+.rc.on{transform:scale(1.03)}
+.rc.on::after{content:"✓";position:absolute;top:10px;right:14px;width:46px;height:46px;border-radius:50%;background:var(--ok);color:#fff;font-size:28px;font-weight:800;display:grid;place-items:center;border:3px solid #fff}
+#rolesGo{margin-top:22px;background:var(--ok);color:#fff;font-size:26px;font-weight:800;padding:12px 38px;border-radius:20px;box-shadow:0 5px 0 #1d6e31;min-height:60px}
+.rnote{font-size:16px;opacity:.8;margin-top:8px}
+</style>
+<main id="roles">
+  <h2>Grup görev kartları</h2>
+  <p>Her öğrenci bir görev kartı alır. Kartına dokun, görevini hatırla. Hazır olunca görevleri seçmeye geç!</p>
+  <div class="rgrid" id="rgrid">
+    <button class="rc" data-r="rota" style="--c:#d9a400"><img src="img/rol_rota.jpg" alt="Rota Tasarımcısı: Görev haritasındaki yolu planlar ve gruba açıklar."></button>
+    <button class="rc" data-r="kod" style="--c:#7048b8"><img src="img/rol_kod.jpg" alt="Kodlayıcı: Rotayı VinciBot komutlarına dönüştürür."></button>
+    <button class="rc" data-r="robot" style="--c:#2e9f4a"><img src="img/rol_robot.jpg" alt="Robot Uygulayıcısı: VinciBot'u başlangıca yerleştirir ve uygulamayı başlatır."></button>
+    <button class="rc" data-r="hata" style="--c:#d63031"><img src="img/rol_hata.jpg" alt="Hata Avcısı: Planlanan rota ile gerçekleşen hareketi karşılaştırır."></button>
+  </div>
+  <button id="rolesGo">Devam et ▶</button>
+  <div class="rnote" id="rnote">Rolleri dağıttınız mı? Kartlara dokunarak işaretleyebilirsiniz.</div>
+</main>
+
+<!-- ============ GÖREV SEÇİM EKRANI ============ -->
+<style>
+#start{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+.intro{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.intro h2{margin:0;font-size:40px;line-height:1.05}
+.intro p{margin:4px 0 0;font-size:18px;max-width:640px}
+.modes{display:flex;gap:10px;margin-left:auto}
+.modes button{background:var(--card);border:3px solid #e6d8c3;border-radius:16px;padding:8px 18px;font-weight:800;font-size:19px;min-height:52px;display:flex;gap:8px;align-items:center}
+.modes button.on{border-color:var(--or);background:#ffe8c7;color:#1b2350}
+.hint{font-size:16px;margin:4px 0 14px;opacity:.85}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.mc{position:relative;text-align:left;background:var(--card);border-radius:22px;padding:12px;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.08);transition:transform .15s}
+.mc:hover{transform:translateY(-3px)}
+.mc.sel{border-color:var(--c)}
+.mc .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-radius:14px;padding:6px;background:var(--c)}
+.mc .thumbs img,.mc .thumbs .emo{width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;display:block}
+.mc h3{margin:8px 4px 0;font-size:24px;line-height:1.1}
+.mc p{margin:2px 4px 4px;font-size:16px}
+.mc .no{position:absolute;top:-10px;right:-10px;width:44px;height:44px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;font-size:22px;display:none;place-items:center;border:3px solid #fff}
+.mc.sel .no{display:grid}
+.go{display:flex;gap:14px;align-items:center;justify-content:center;margin:22px 0 8px;flex-wrap:wrap}
+#goBtn{background:var(--ok);color:#fff;font-size:26px;font-weight:800;padding:12px 34px;border-radius:20px;box-shadow:0 5px 0 #1d6e31;min-height:60px}
+#goBtn:disabled{background:#9aa;box-shadow:none;cursor:default}
+#selInfo{font-weight:700}
+.roles{margin-top:26px}
+.roles h3{margin:0 0 8px;font-size:24px}
+.rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rl div{background:var(--card);border-radius:16px;padding:10px 14px;border:3px dashed var(--c)}
+.rl b{display:block;font-size:19px;color:var(--c)}
+.rl span{font-size:15px}
+.emo{display:grid;place-items:center;align-content:center;text-align:center;overflow:hidden}
+.emo span{font-size:2.2em;line-height:1}
+.emo b{font-size:.62em;line-height:1.05;margin-top:2px;color:#13305a}
+.emo.deniz{background:radial-gradient(circle at 50% 30%,#a5d8ff,#4dabf7)}
+.emo.ciftlik{background:radial-gradient(circle at 50% 30%,#fff3bf,#c0eb75)}
+.emo.engel{background:repeating-linear-gradient(45deg,#ffd8a8 0 10px,#ffc078 10px 20px)}
+.emo.bas{background:radial-gradient(circle at 50% 40%,#fff9db,#d8f5a2)}
+</style>
+<main id="start" class="hidden">
+  <div class="intro">
+    <div>
+      <h2>Bir görev kartı seç!</h2>
+      <p>VinciBot'u kodla, mattaki görev noktalarına ulaştır. Bir ya da iki görev kartı seçebilirsin.</p>
+    </div>
+    <div class="modes">
+      <button id="m1" class="on" data-m="1">🤖 1 Oyuncu</button>
+      <button id="m2" data-m="2">🤖🤖 2 Oyuncu</button>
+    </div>
+  </div>
+  <p class="hint" id="modeHint">Tek oyuncu: Seçtiğin görevlerin hepsini sen tamamlarsın.</p>
+  <div class="cards" id="cards"></div>
+  <div class="go">
+    <span id="selInfo">Henüz kart seçmedin.</span>
+    <button id="goBtn" disabled>Göreve Başla ▶</button>
+  </div>
+</main>
+
+<!-- ============ OYUN EKRANI ============ -->
+<style>
+#game{max-width:1400px;margin:0 auto;padding:14px 14px 30px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}}
+.matwrap{width:min(100%,calc((100vh - 110px)*.62),560px);margin:0 auto}
+.mat{position:relative;background:var(--mat);border-radius:18px;padding:56px 10px 6px 4px;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto 30px;box-shadow:0 6px 0 rgba(0,0,0,.1)}
+.mat .mlogo{position:absolute;left:6px;top:4px;height:48px;width:18px;display:grid;place-items:center}
+.mat .mlogo img{height:14px;transform:rotate(-90deg);opacity:.75}
+.rows{display:grid;grid-template-rows:repeat(6,1fr);color:#111;font-size:22px;text-align:center;align-items:center}
+.colsl{grid-column:2;display:grid;grid-template-columns:repeat(4,1fr);color:#111;font-size:22px;text-align:center;line-height:30px}
+.board{position:relative;aspect-ratio:4/6;width:100%}
+.cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,1fr)}
+.cell{position:relative}
+.cell svg{position:absolute;inset:0;width:100%;height:100%}
+.tile{position:absolute;inset:8%;border-radius:18%;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:opacity .4s,filter .4s;container-type:inline-size}
+.tile img,.tile .emo{width:100%;height:100%;object-fit:cover;display:grid}
+.tile .emo{font-size:18cqi}
+.tile.done{opacity:.45;filter:grayscale(.6)}
+.tile .ck{position:absolute;top:4%;right:4%;display:flex;gap:2px}
+.tile .ck i{width:22cqi;height:22cqi;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:15cqi;border:2px solid #fff}
+.layer{position:absolute;inset:0;pointer-events:none}
+.layer svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.robot{position:absolute;width:21%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--rot,0deg));transition:left var(--d,.5s) ease-in-out,top var(--d,.5s) ease-in-out,transform var(--d,.5s) ease-in-out;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35));z-index:3}
+.robot svg{width:100%;height:100%;display:block}
+.robot.bump svg{animation:bump .45s}
+@keyframes bump{20%{transform:translateY(-8%)}40%{transform:translateY(4%)}60%{transform:translateX(-5%)}80%{transform:translateX(5%)}}
+.robot.party svg{animation:party .8s 2}
+@keyframes party{50%{transform:scale(1.18) rotate(8deg)}}
+.pop{position:absolute;transform:translate(-50%,-50%);font-size:30px;font-weight:800;color:#fff;background:var(--ok);border-radius:14px;padding:0 10px;animation:pop 1.2s forwards;z-index:5;white-space:nowrap}
+.pop.bad{background:#d63031}
+@keyframes pop{0%{opacity:0;margin-top:0}20%{opacity:1}100%{opacity:0;margin-top:-50px}}
+.matbtns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.matbtns button,.tools button{background:var(--card);border-radius:12px;padding:6px 14px;font-weight:700;min-height:44px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.matbtns label{display:flex;gap:6px;align-items:center;font-weight:700;min-height:44px}
+.matbtns input{width:22px;height:22px;accent-color:var(--or)}
+</style>
+<main id="game" class="hidden">
+  <div class="matwrap">
+    <div class="mat">
+      <span class="mlogo"><img src="img/bilfen.png" alt=""></span>
+      <div class="rows" id="rowl"></div>
+      <div class="board" id="board">
+        <div class="cells" id="cells"></div>
+        <div class="layer" id="layer"><svg id="trail" viewBox="0 0 400 600" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="colsl"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+    </div>
+    <div class="matbtns">
+      <button id="homeBtn">↩ Robot başa</button>
+      <button id="shufBtn">🔀 Yeni dizilim</button>
+      <label><input type="checkbox" id="ghost"> Rotayı göster</label>
+    </div>
+  </div>
+
+<style>
+.side{display:grid;gap:14px}
+.turns{display:flex;gap:10px;flex-wrap:wrap}
+.turns button{flex:1;display:flex;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:6px 12px;border:4px solid transparent;font-weight:800;font-size:20px;min-height:56px;opacity:.6}
+.turns button.on{border-color:var(--c);opacity:1}
+.turns svg{width:40px;height:40px}
+.box{background:var(--card);border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.box h3{margin:0 0 6px;font-size:21px;line-height:1.1}
+.tasks{display:grid;gap:10px}
+.task h4{margin:0 0 4px;font-size:18px;display:flex;gap:8px;align-items:center}
+.task h4 i{font-style:normal;font-size:13px;font-weight:700;color:#fff;background:var(--c);border-radius:8px;padding:0 8px}
+.tl{display:flex;gap:8px;flex-wrap:wrap}
+.ti{position:relative;width:62px;container-type:inline-size}
+.ti img,.ti .emo{width:62px;height:62px;border-radius:12px;object-fit:cover;display:grid;font-size:12px}
+.ti.ok img,.ti.ok .emo{opacity:.4}
+.ti.ok::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:40px;font-weight:800;color:var(--ok)}
+.ti.next{outline:3px solid var(--or);border-radius:12px}
+.ti small{display:block;font-size:12px;line-height:1.05;text-align:center;margin-top:2px}
+.say{display:flex;gap:10px;align-items:center}
+.say svg{width:54px;height:54px;flex:none}
+.say p{margin:0;background:#fff3d6;color:#1b2350;border-radius:16px;padding:8px 14px;font-size:19px;font-weight:700;flex:1;position:relative}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pal button{background:var(--bc);color:#fff;border-radius:16px;min-height:76px;display:grid;place-items:center;font-weight:800;font-size:14px;line-height:1.05;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:4px}
+.pal button svg{width:38px;height:38px}
+.pal button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.prog{display:flex;flex-wrap:wrap;gap:6px;min-height:64px;background:repeating-linear-gradient(90deg,transparent 0 56px,rgba(0,0,0,.04) 56px 62px);border:3px dashed #e0cfb5;border-radius:14px;padding:6px;margin-top:10px;align-content:flex-start}
+.prog .b{position:relative;width:52px;height:52px;border-radius:12px;background:var(--bc);display:grid;place-items:center;transition:transform .15s}
+.prog .b svg{width:32px;height:32px}
+.prog .b small{position:absolute;top:-6px;left:-6px;background:#fff;color:#333;border-radius:50%;width:20px;height:20px;font-size:12px;display:grid;place-items:center;font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.prog .b.now{transform:scale(1.15);outline:4px solid var(--or)}
+.prog .b.err{outline:4px solid #d63031}
+.prog .empty{opacity:.6;align-self:center;padding:0 8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#runBtn{background:var(--ok);color:#fff;font-size:24px;padding:6px 26px;min-height:56px;box-shadow:0 4px 0 #1d6e31}
+#runBtn:disabled{background:#9aa;box-shadow:none}
+.speed{display:flex;margin-left:auto;border-radius:12px;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.speed button{border-radius:0;box-shadow:none;padding:6px 10px}
+.speed button.on{background:var(--or);color:#fff}
+</style>
+  <div class="side">
+    <div class="turns" id="turns"></div>
+    <div class="box say"><span id="sayBot"></span><p id="say">Merhaba! Ben VinciBot. Beni kodla!</p></div>
+    <div class="box"><h3>Görevlerim</h3><div class="tasks" id="tasks"></div></div>
+    <div class="box">
+      <h3 id="codeTitle">Kod blokları</h3>
+      <div class="pal" id="pal"></div>
+      <div class="prog" id="prog"></div>
+      <div class="tools">
+        <button id="runBtn">▶ Çalıştır</button>
+        <button id="delBtn">⌫ Son bloğu sil</button>
+        <button id="clrBtn">🗑 Temizle</button>
+        <div class="speed" id="speed"><button data-s="900">Yavaş</button><button data-s="550" class="on">Normal</button><button data-s="300">Hızlı</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+#win{position:fixed;inset:0;background:rgba(20,24,58,.6);display:grid;place-items:center;z-index:20;padding:16px}
+#win .w{background:var(--card);border-radius:28px;padding:24px 30px;text-align:center;max-width:460px;width:100%;animation:wi .4s}
+@keyframes wi{from{transform:scale(.7);opacity:0}}
+#win h2{margin:0;font-size:38px;line-height:1.05;color:var(--or2)}
+#win p{font-size:20px;margin:8px 0 14px}
+#win .stars{font-size:46px;letter-spacing:6px}
+#win svg{width:120px;height:120px}
+#win .wb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#win button{background:var(--ok);color:#fff;border-radius:16px;padding:8px 20px;font-weight:800;font-size:20px;min-height:52px}
+#win button.alt{background:var(--or)}
+</style>
+<div id="win" class="hidden"><div class="w"><div id="winBot"></div><div class="stars">⭐⭐⭐</div><h2 id="winT">Tebrikler!</h2><p id="winP"></p><div class="wb"><button id="winGo">Devam et</button><button class="alt" id="winNew">Yeni görev seç</button></div></div></div>
+
+<script>
+{
+/* ---------- Mat (fiziksel matın aynısı) ---------- */
+const COLS=4, ROWS=6, RL="ABCDEF";
+// anahtar: "sütun,satır"  (sütun 0=1 ... 3=4, satır 0=A ... 5=F)
+const MAT={"0,0":"mavi","3,0":"siyah","0,1":"kertik","3,1":"nokta","1,2":"halka","3,2":"kirmizi","0,3":"mor","0,4":"nokta","1,4":"sari","2,4":"kertik","3,4":"mavi","1,5":"yesil","3,5":"halka"};
+const RENK={mavi:"#1a8fca",siyah:"#111111",kirmizi:"#c82127",mor:"#7367ad",sari:"#f5e917",yesil:"#2e9f4a"};
+const RENKAD={mavi:"Mavi",siyah:"Siyah",kirmizi:"Kırmızı",mor:"Mor",sari:"Sarı",yesil:"Yeşil"};
+const NOTA={mavi:523,yesil:659,sari:784,kirmizi:1047,mor:880,siyah:262};
+
+/* ---------- Görevler ---------- */
+const M={
+ cop:{name:"Çevre Temizliği",c:"#16a3b8",desc:"Çöpleri topla, en son çöp kutusuna götür.",ordered:false,
+   items:[{id:"sise",img:"cop_sise",label:"Pet şişe"},{id:"kagit",img:"cop_kagit",label:"Kâğıt"},{id:"balik",img:"cop_balik",label:"Balık kılçığı"}],
+   final:{id:"kutu",img:"cop_kutu",label:"Çöp kutusu"},obs:[]},
+ orman:{name:"Ormanı Koru",c:"#2e9f4a",desc:"Risk bölgelerine sırayla git: 1, 2, 3.",ordered:true,start:"orman_start",
+   items:[{id:"r1",img:"orman_risk1",label:"Ağaç kesimi"},{id:"r2",img:"orman_risk2",label:"Orman yangını"},{id:"r3",img:"orman_risk3",label:"Atık kirliliği"}],obs:[]},
+ saglik:{name:"Sağlık Yardımı",c:"#d63031",desc:"Sağlık merkezinden çık, yardım noktalarına sırayla destek götür.",ordered:true,start:"saglik_merkez",
+   items:[{id:"y1",img:"saglik_y1",label:"İlk yardım"},{id:"y2",img:"saglik_y2",label:"Sağlık malzemesi"},{id:"y3",img:"saglik_y3",label:"Bilgilendirme"}],obs:[]},
+ afet:{name:"Afet Yardımı",c:"#e67700",desc:"Yardım noktalarına sırayla ulaş. Kapalı alana girme!",ordered:true,start:"afet_start",
+   items:[{id:"a1",img:"afet_y1",label:"Deprem bölgesi"},{id:"a2",img:"afet_y2",label:"Sağlık desteği"},{id:"a3",img:"afet_y3",label:"Sel bölgesi"},{id:"a4",img:"afet_y4",label:"Tahliye desteği"}],
+   obs:[{id:"kapali",img:"afet_kapali",label:"Kapalı alan"}]},
+ deniz:{name:"Denizaltı Keşfi",c:"#1971c2",desc:"Deniz canlılarını keşfet. Kayaya ve köpek balığına çarpma!",ordered:false,theme:"deniz",
+   items:[{id:"aht",emoji:"🐙",label:"Ahtapot"},{id:"kap",emoji:"🐢",label:"Kaplumbağa"},{id:"yen",emoji:"🦀",label:"Yengeç"}],
+   final:{id:"haz",emoji:"💎",label:"Hazine"},obs:[{id:"kaya",emoji:"🪨",label:"Kaya"},{id:"kop",emoji:"🦈",label:"Köpek balığı"}]},
+ ciftlik:{name:"Çiftlik Görevi",c:"#8a6d1f",desc:"Ürünleri topla, sepete koy. Arı kovanına yaklaşma!",ordered:false,theme:"ciftlik",
+   items:[{id:"yum",emoji:"🥚",label:"Yumurta"},{id:"hav",emoji:"🥕",label:"Havuç"},{id:"elm",emoji:"🍎",label:"Elma"}],
+   final:{id:"sep",emoji:"🧺",label:"Sepet"},obs:[{id:"ari",emoji:"🐝",label:"Arı kovanı"}]}
+};
+
+/* ---------- Yardımcılar ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function pic(t,theme){
+  if(t.img) return `<img src="img/${t.img}.jpg" alt="${esc(t.label)}">`;
+  return `<div class="emo ${theme||""}"><span>${t.emoji}</span><b>${esc(t.label)}</b></div>`;
+}
+
+/* ---------- Ses ---------- */
+let AC=null;
+function tone(f,d=.15,type="sine",v=.15){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}
+}
+const SFX={
+  move:()=>tone(330,.08,"triangle",.08),
+  turn:()=>tone(440,.07,"triangle",.07),
+  ok:()=>{tone(660,.12);setTimeout(()=>tone(880,.18),110)},
+  bad:()=>{tone(180,.25,"square",.08)},
+  win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*140)),
+  add:()=>tone(600,.05,"sine",.06)
+};
+
+/* ---------- VinciBot çizimi (üstten görünüm) ---------- */
+function botSVG(top,led="#7fe3ff"){
+  const holes=[[30,46],[50,46],[70,46],[30,62],[70,62],[40,74],[60,74]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="rgba(0,0,0,.18)"/>`).join("");
+  const eye=x=>{let s="";for(let i=0;i<10;i++){const a=i/10*Math.PI*2;s+=`<circle cx="${x+Math.cos(a)*5.2}" cy="${21+Math.sin(a)*5.6}" r="1.3" fill="var(--led,${led})"/>`}return s};
+  return `<svg viewBox="0 0 100 100"><rect x="6" y="22" width="12" height="28" rx="4" fill="#3a3f47"/><rect x="82" y="22" width="12" height="28" rx="4" fill="#3a3f47"/>
+  <rect x="12" y="8" width="76" height="86" rx="14" fill="#f4f5f7" stroke="#d5d8dd" stroke-width="2"/>
+  <rect x="17" y="36" width="66" height="54" rx="10" fill="${top}"/>${holes}<circle cx="50" cy="56" r="5" fill="rgba(0,0,0,.22)"/>
+  <rect x="20" y="11" width="60" height="21" rx="6" fill="#16181d"/>${eye(38)}${eye(62)}</svg>`;
+}
+
+/* ---------- Mat hücresi çizimi ---------- */
+function cellSVG(type){
+  const bg="#f1f2f1";
+  if(RENK[type]) return `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="18" fill="${RENK[type]}"/></svg>`;
+  if(type==="nokta"){let s="";for(let r=0;r<11;r++)for(let c=0;c<6;c++){if((r===0||r===10)&&(c===0||c===5))continue;s+=`<rect x="${17+c*11.5}" y="${14+r*6.6}" width="8" height="3.6" rx="1.8" fill="#e2e3e4"/>`}
+    return `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="18" fill="#c8c9ca"/>${s}</svg>`}
+  if(type==="halka") return `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="18" fill="#c4c5c6"/>
+    <rect x="14" y="14" width="72" height="72" rx="15" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="21" y="21" width="58" height="58" rx="12" fill="none" stroke="#eee" stroke-width="1.2"/><rect x="28" y="28" width="44" height="44" rx="9" fill="none" stroke="#e4e4e4" stroke-width="1"/></svg>`;
+  if(type==="kertik") return `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="18" fill="#b3b3b3"/>
+    <rect x="7" y="30" width="5" height="40" fill="${bg}"/><rect x="88" y="30" width="5" height="40" fill="${bg}"/>
+    <line x1="10" y1="31" x2="10" y2="69" stroke="#fff" stroke-dasharray="1 1.5"/><line x1="90" y1="31" x2="90" y2="69" stroke="#fff" stroke-dasharray="1 1.5"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="18" fill="#b3b3b3"/></svg>`;
+}
+
+/* ---------- Durum ---------- */
+const S={mode:1,sel:[],tiles:[],players:[],turn:0,running:false,speed:550,ended:false};
+const PCOL=["#f39a1e","#2f7fe0"];
+const DX=[0,1,0,-1],DY=[1,0,-1,0];
+
+/* ---------- Görev kartları ekranı ---------- */
+function renderCards(){
+  $("cards").innerHTML=Object.entries(M).map(([k,m])=>{
+    const th=[...m.items.slice(0,2),m.final||m.items[2]].map(t=>pic(t,m.theme)).join("");
+    const i=S.sel.indexOf(k);
+    return `<button class="mc ${i>=0?"sel":""}" data-k="${k}" style="--c:${m.c}"><span class="no">${i+1}</span><div class="thumbs">${th}</div><h3>${esc(m.name)}</h3><p>${esc(m.desc)}</p></button>`;
+  }).join("");
+  const n=S.sel.length;
+  $("goBtn").disabled=!n;
+  $("selInfo").textContent=!n?"Henüz kart seçmedin.":n===1?`Seçilen: ${M[S.sel[0]].name}`:`Seçilenler: ${M[S.sel[0]].name} + ${M[S.sel[1]].name}`;
+  $("modeHint").textContent=S.mode===1?"Tek oyuncu: Seçtiğin görevlerin hepsini sen tamamlarsın. İki kart seçersen iki görevi aynı anda yaparsın.":
+    "İki oyuncu: Sırayla kodlarsınız. Bir kart seçerseniz aynı görevi yarışarak yaparsınız; iki kart seçerseniz her oyuncu bir görev alır.";
+  $("m1").classList.toggle("on",S.mode===1);$("m2").classList.toggle("on",S.mode===2);
+}
+$("cards").addEventListener("click",e=>{
+  const b=e.target.closest(".mc");if(!b)return;const k=b.dataset.k;const i=S.sel.indexOf(k);
+  if(i>=0)S.sel.splice(i,1);else{if(S.sel.length>=2)S.sel.shift();S.sel.push(k)}
+  SFX.add();renderCards();snap();
+});
+document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>{S.mode=+b.dataset.m;renderCards();snap()});
+$("goBtn").onclick=startGame;
+let screen="roles";
+$("backBtn").onclick=()=>{if(S.running)return;show(screen==="game"?"start":"roles")};
+function show(w){screen=w;["roles","start","game"].forEach(x=>$(x).classList.toggle("hidden",x!==w));
+  $("backBtn").classList.toggle("hidden",w==="roles");$("backBtn").textContent=w==="game"?"← Görev kartları":"← Grup kartları";
+  $("win").classList.add("hidden");window.scrollTo(0,0)}
+$("rgrid").addEventListener("click",e=>{const b=e.target.closest(".rc");if(!b)return;b.classList.toggle("on");SFX.add();
+  const n=document.querySelectorAll(".rc.on").length;$("rnote").textContent=n===4?"Harika! Tüm roller dağıtıldı.":`${n} / 4 rol işaretlendi.`});
+$("rolesGo").onclick=()=>{SFX.ok();show("start")};
+
+/* ---------- Oyunu kur ---------- */
+function startGame(){
+  if(!S.sel.length)return;
+  const two=S.mode===2;
+  S.players=[];
+  const msFor=i=>!two?[...S.sel]:(S.sel.length===2?[S.sel[i]]:[S.sel[0]]);
+  for(let i=0;i<(two?2:1);i++)S.players.push({i,ms:msFor(i),prog:[],done:new Set(),fin:false,dir:0,rot:0,led:"#7fe3ff"});
+  S.turn=0;S.ended=false;
+  layout();buildBoard();renderAll();show("game");
+  const p=S.players[0];
+  say(two?`Oyuncu 1 başlıyor! ${hintFor(p)}`:`Görev başladı! ${hintFor(p)}`);
+}
+function layout(){
+  for(let t=0;t<400;t++){
+    const starts=shuffle([[1,0],[2,0]]);
+    const free=[];for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){if(RENK[MAT[c+","+r]])continue;if(starts.slice(0,S.players.length).some(s=>s[0]===c&&s[1]===r))continue;free.push([c,r])}
+    shuffle(free);
+    const tiles=[];
+    S.players.forEach((p,i)=>{p.start={c:starts[i][0],r:starts[i][1]};
+      const m=M[p.ms[0]];tiles.push({key:"start"+i,kind:"start",c:p.start.c,r:p.start.r,img:(i===0||S.sel.length===2)?m.start:null,label:"Başlangıç",theme:"bas",emoji:"🏁"})});
+    S.sel.forEach(k=>{const m=M[k];
+      m.items.forEach((it,idx)=>{const [c,r]=free.pop();tiles.push({...it,key:k+"_"+it.id,mk:k,kind:"item",idx,c,r,theme:m.theme})});
+      if(m.final){const [c,r]=free.pop();tiles.push({...m.final,key:k+"_"+m.final.id,mk:k,kind:"final",c,r,theme:m.theme})}
+      m.obs.forEach(o=>{const [c,r]=free.pop();tiles.push({...o,key:k+"_"+o.id,mk:k,kind:"obs",c,r,theme:o.img?null:"engel"})});
+    });
+    // hepsine ulaşılabiliyor mu? İlk hedef başlangıca bitişik olmasın
+    const blocked=new Set(tiles.filter(x=>x.kind==="obs").map(x=>x.c+","+x.r));
+    const ok=S.players.every(p=>{
+      const seen=new Set([p.start.c+","+p.start.r]),q=[[p.start.c,p.start.r]];
+      while(q.length){const [c,r]=q.shift();for(let d=0;d<4;d++){const nc=c+DX[d],nr=r+DY[d],k=nc+","+nr;if(nc<0||nr<0||nc>=COLS||nr>=ROWS||blocked.has(k)||seen.has(k))continue;seen.add(k);q.push([nc,nr])}}
+      const first=tiles.filter(x=>p.ms.includes(x.mk)&&x.kind==="item"&&x.idx===0);
+      return tiles.filter(x=>p.ms.includes(x.mk)&&x.kind!=="obs").every(x=>seen.has(x.c+","+x.r))&&first.every(x=>Math.abs(x.c-p.start.c)+Math.abs(x.r-p.start.r)>1);
+    });
+    if(ok){S.tiles=tiles;S.players.forEach(p=>{p.c=p.start.c;p.r=p.start.r;p.dir=0;p.rot=0;p.done=new Set();p.fin=false;p.led="#7fe3ff"});return}
+  }
+}
+function buildBoard(){
+  $("rowl").innerHTML=[...RL].reverse().map(l=>`<span>${l}</span>`).join("");
+  let h="";
+  for(let r=ROWS-1;r>=0;r--)for(let c=0;c<COLS;c++)h+=`<div class="cell" data-c="${c}" data-r="${r}">${cellSVG(MAT[c+","+r])}</div>`;
+  $("cells").innerHTML=h;
+  S.tiles.forEach(t=>{
+    const cell=document.querySelector(`.cell[data-c="${t.c}"][data-r="${t.r}"]`);
+    const d=document.createElement("div");d.className="tile";d.id="t_"+t.key;
+    d.innerHTML=(t.kind==="start"&&!t.img)?`<div class="emo bas"><span>⬆</span><b>Başlangıç</b></div>`:pic(t,t.theme)+`<span class="ck"></span>`;
+    cell.appendChild(d);
+  });
+  $("layer").querySelectorAll(".robot,.pop").forEach(e=>e.remove());
+  S.players.forEach(p=>{const e=document.createElement("div");e.className="robot";e.id="bot"+p.i;e.innerHTML=botSVG(PCOL[p.i]);$("layer").appendChild(e);place(p,true)});
+  $("trail").innerHTML="";
+}
+function cpos(c,r){return{x:(c+.5)/COLS*100,y:(ROWS-1-r+.5)/ROWS*100}}
+function place(p,instant){
+  const e=$("bot"+p.i),{x,y}=cpos(p.c,p.r);
+  e.style.setProperty("--d",instant?"0s":(S.speed/1000*.85)+"s");
+  e.style.left=x+"%";e.style.top=y+"%";e.style.setProperty("--rot",p.rot+"deg");e.style.setProperty("--led",p.led);
+}
+
+/* ---------- Görev mantığı ---------- */
+const tileAt=(c,r)=>S.tiles.find(t=>t.c===c&&t.r===r&&t.kind!=="start");
+const mTiles=k=>S.tiles.filter(t=>t.mk===k&&t.kind!=="obs");
+function mDone(p,k){return mTiles(k).every(t=>p.done.has(t.key))}
+function nextOf(p,k){const m=M[k];
+  const its=S.tiles.filter(t=>t.mk===k&&t.kind==="item").sort((a,b)=>a.idx-b.idx);
+  const rest=its.filter(t=>!p.done.has(t.key));
+  if(rest.length)return m.ordered?[rest[0]]:rest;
+  const f=S.tiles.find(t=>t.mk===k&&t.kind==="final");return f&&!p.done.has(f.key)?[f]:[];
+}
+function hintFor(p){
+  for(const k of p.ms){const n=nextOf(p,k);if(n.length){const m=M[k];
+    if(n[0].kind==="final")return `Şimdi ${n[0].label.toLocaleLowerCase("tr")} noktasına git.`;
+    return m.ordered?`Sıradaki hedef: ${n[0].label}.`:`Topla: ${n.map(t=>t.label.toLocaleLowerCase("tr")).join(", ")}.`}}
+  return "Tüm görevler tamam!";
+}
+function visit(p){
+  const t=tileAt(p.c,p.r);if(!t||t.kind==="obs"||p.done.has(t.key))return;
+  if(!p.ms.includes(t.mk)){say(`Bu ${M[t.mk].name.toLocaleLowerCase("tr")} kartı, diğer oyuncunun görevi.`);return}
+  const nx=nextOf(p,t.mk);
+  if(!nx.includes(t)){
+    SFX.bad();popAt(p,"Sıra değil!",true);
+    say(t.kind==="final"?`Önce ${M[t.mk].items.map(i=>i.label.toLocaleLowerCase("tr")).join(", ")} toplanmalı!`:`Önce ${nx[0].label} noktasına gitmeliyim!`);return;
+  }
+  p.done.add(t.key);SFX.ok();popAt(p,t.kind==="final"?"Görev tamam!":"✓ "+t.label);
+  if(mDone(p,t.mk))say(`Harika! "${M[t.mk].name}" görevi tamamlandı!`);
+  else say(`${t.label} tamam! ${hintFor(p)}`);
+  renderTiles();renderTasks();
+}
+function sense(p){
+  const k=MAT[p.c+","+p.r];
+  if(RENK[k]){p.led=k==="siyah"?"#ffffff":RENK[k];place(p);setTimeout(()=>tone(NOTA[k],.25,"sine",.12),80)}
+}
+function popAt(p,txt,bad){
+  const {x,y}=cpos(p.c,p.r),e=document.createElement("div");
+  e.className="pop"+(bad?" bad":"");e.textContent=txt;e.style.left=x+"%";e.style.top=y+"%";
+  $("layer").appendChild(e);setTimeout(()=>e.remove(),1300);
+}
+async function bump(p,msg){
+  const e=$("bot"+p.i);SFX.bad();e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump");
+  popAt(p,"Hata!",true);say(msg+" Hata Avcısı, kodu kontrol et!");await sleep(500);
+}
+
+/* ---------- Kod blokları ---------- */
+const ARW={
+  F:`<svg viewBox="0 0 40 40"><path d="M20 5 33 19h-8v15H15V19H7z" fill="#fff"/></svg>`,
+  B:`<svg viewBox="0 0 40 40"><path d="M20 35 33 21h-8V6H15v15H7z" fill="#fff"/></svg>`,
+  L:`<svg viewBox="0 0 40 40"><path d="M30 34V20a8 8 0 0 0-8-8H14V5L4 15l10 10v-7h8a2 2 0 0 1 2 2v14z" fill="#fff"/></svg>`,
+  R:`<svg viewBox="0 0 40 40"><path d="M10 34V20a8 8 0 0 1 8-8h8V5l10 10-10 10v-7h-8a2 2 0 0 0-2 2v14z" fill="#fff"/></svg>`,
+  I:`<svg viewBox="0 0 40 40"><path d="M20 4a11 11 0 0 0-6 20v4h12v-4A11 11 0 0 0 20 4zM15 31h10v4H15z" fill="#fff"/></svg>`
+};
+const BLK=[{k:"F",t:"İleri",c:"#2e9f4a"},{k:"B",t:"Geri",c:"#c82127"},{k:"L",t:"Sola dön",c:"#7367ad"},{k:"R",t:"Sağa dön",c:"#1a8fca"},{k:"I",t:"Işık yak",c:"#e0a800"}];
+const BC=Object.fromEntries(BLK.map(b=>[b.k,b.c]));
+const MAXB=16;
+$("pal").innerHTML=BLK.map(b=>`<button data-k="${b.k}" style="--bc:${b.c}" aria-label="${b.t}">${ARW[b.k]}${b.t}</button>`).join("");
+$("pal").addEventListener("click",e=>{const b=e.target.closest("button");if(b)addBlock(b.dataset.k)});
+function cur(){return S.players[S.turn]}
+function addBlock(k){
+  if(S.running||S.ended)return;const p=cur();
+  if(p.prog.length>=MAXB){say(`En fazla ${MAXB} blok ekleyebilirsin.`);return}
+  p.prog.push(k);SFX.add();renderProg();
+}
+$("prog").addEventListener("click",e=>{const b=e.target.closest(".b");if(!b||S.running)return;cur().prog.splice(+b.dataset.i,1);renderProg()});
+$("delBtn").onclick=()=>{if(S.running)return;cur().prog.pop();renderProg()};
+$("clrBtn").onclick=()=>{if(S.running)return;cur().prog=[];renderProg()};
+$("speed").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.speed=+b.dataset.s;$("speed").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+$("ghost").onchange=renderGhost;
+$("homeBtn").onclick=()=>{if(S.running)return;const p=cur();p.c=p.start.c;p.r=p.start.r;p.dir=0;p.rot=0;p.led="#7fe3ff";place(p);$("trail").innerHTML="";renderGhost();say("Başlangıç noktasına döndüm.")};
+$("shufBtn").onclick=()=>{if(S.running)return;startGame()};
+$("runBtn").onclick=run;
+addEventListener("keydown",e=>{
+  if($("game").classList.contains("hidden")||e.target.matches("input"))return;
+  const m={ArrowUp:"F",ArrowDown:"B",ArrowLeft:"L",ArrowRight:"R"}[e.key];
+  if(m){e.preventDefault();addBlock(m)}else if(e.key==="Enter"){e.preventDefault();run()}else if(e.key==="Backspace"){e.preventDefault();$("delBtn").click()}
+});
+
+function renderProg(hi=-1,err=-1){
+  const p=cur();
+  $("prog").innerHTML=p.prog.length?p.prog.map((k,i)=>`<div class="b ${i===hi?"now":""} ${i===err?"err":""}" data-i="${i}" style="--bc:${BC[k]}" title="Silmek için dokun"><small>${i+1}</small>${ARW[k]}</div>`).join(""):`<span class="empty">Blokları buraya ekle. Silmek için bloğa dokun.</span>`;
+  $("codeTitle").textContent=S.players.length>1?`Oyuncu ${p.i+1} kodluyor`:"Kod blokları";
+  if(hi<0)renderGhost();
+}
+function renderGhost(){
+  const p=cur(),svg=$("trail");svg.querySelectorAll(".g").forEach(e=>e.remove());
+  if(!$("ghost").checked||!p.prog.length)return;
+  let c=p.c,r=p.r,d=p.dir;const pts=[[c,r]];
+  for(const k of p.prog){
+    if(k==="L")d=(d+3)%4;else if(k==="R")d=(d+1)%4;
+    else if(k==="F"||k==="B"){const dd=k==="F"?d:(d+2)%4,nc=c+DX[dd],nr=r+DY[dd];if(nc<0||nr<0||nc>=COLS||nr>=ROWS)break;c=nc;r=nr;pts.push([c,r])}
+  }
+  const P=pts.map(([c,r])=>`${(c+.5)*100},${(ROWS-1-r+.5)*100}`).join(" ");
+  svg.insertAdjacentHTML("beforeend",`<polyline class="g" points="${P}" fill="none" stroke="#555" stroke-width="7" stroke-dasharray="4 14" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:5px"/><circle class="g" cx="${(c+.5)*100}" cy="${(ROWS-1-r+.5)*100}" r="14" fill="none" stroke="#555" stroke-width="4" stroke-dasharray="4 6"/>`);
+}
+
+/* ---------- Çalıştır ---------- */
+async function run(){
+  if(S.running||S.ended)return;const p=cur();
+  if(!p.prog.length){say("Önce kod bloklarını ekle!");return}
+  S.running=true;$("runBtn").disabled=true;
+  const svg=$("trail");svg.innerHTML="";
+  const line=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+  line.setAttribute("fill","none");line.setAttribute("stroke",PCOL[p.i]);line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");
+  line.setAttribute("style","stroke-width:6px;stroke-dasharray:2 10;vector-effect:non-scaling-stroke");svg.appendChild(line);
+  const pts=[[p.c,p.r]];const draw=()=>line.setAttribute("points",pts.map(([c,r])=>`${(c+.5)*100},${(ROWS-1-r+.5)*100}`).join(" "));draw();
+  say("Kod çalışıyor...");
+  let err=-1;
+  for(let i=0;i<p.prog.length;i++){
+    renderProg(i);const k=p.prog[i];
+    if(k==="F"||k==="B"){
+      const d=k==="F"?p.dir:(p.dir+2)%4,nc=p.c+DX[d],nr=p.r+DY[d];
+      if(nc<0||nr<0||nc>=COLS||nr>=ROWS){err=i;await bump(p,"Matın dışına çıkamam!");break}
+      const t=tileAt(nc,nr);
+      if(t&&t.kind==="obs"){err=i;await bump(p,`Önümde ${t.label.toLocaleLowerCase("tr")} var, geçemem!`);break}
+      const o=S.players.find(q=>q!==p&&q.c===nc&&q.r===nr);
+      if(o){err=i;await bump(p,`Önümde Oyuncu ${o.i+1}'in robotu var!`);break}
+      p.c=nc;p.r=nr;SFX.move();place(p);await sleep(S.speed);pts.push([nc,nr]);draw();sense(p);visit(p);
+    }else if(k==="L"||k==="R"){
+      p.dir=(p.dir+(k==="L"?3:1))%4;p.rot+=k==="L"?-90:90;SFX.turn();place(p);await sleep(S.speed*.8);
+    }else if(k==="I"){
+      const cols=["#ff6b6b","#ffd43b","#69db7c","#4dabf7"],old=p.led;
+      for(const c of cols){p.led=c;place(p);tone(700,.08);await sleep(140)}p.led=old;place(p);await sleep(150);
+    }
+  }
+  renderProg(-1,err);
+  S.running=false;$("runBtn").disabled=false;
+  const was=p.fin;p.fin=p.ms.every(k=>mDone(p,k));
+  renderTasks();
+  if(p.fin&&!was){finish(p);return}
+  if(err<0&&!p.fin)say(`Kod bitti. ${hintFor(p)}`);
+  nextTurn();
+}
+function nextTurn(){
+  if(S.players.length<2)return;
+  const o=S.players[1-S.turn];if(o.fin)return;
+  setTimeout(()=>{if(S.running)return;S.turn=1-S.turn;renderAll();say(`Sıra Oyuncu ${S.turn+1}'de! ${hintFor(cur())}`)},900);
+}
+function finish(p){
+  SFX.win();const e=$("bot"+p.i);e.classList.add("party");setTimeout(()=>e.classList.remove("party"),1700);
+  const all=S.players.every(q=>q.fin);
+  const two=S.players.length>1,first=two&&S.players.filter(q=>q.fin).length===1;
+  $("winBot").innerHTML=botSVG(PCOL[p.i],"#69db7c");
+  $("winT").textContent=two?`Oyuncu ${p.i+1} başardı!`:"Tebrikler!";
+  $("winP").textContent=(two&&first?"Görevini ilk sen tamamladın! ":"")+p.ms.map(k=>M[k].name).join(" ve ")+(p.ms.length>1?" görevleri":" görevi")+" tamamlandı. VinciBot'u çok iyi kodladın!";
+  $("winGo").textContent=all?"Yeni dizilimle oyna":"Devam et";
+  $("winGo").onclick=()=>{$("win").classList.add("hidden");if(all)startGame();else{nextTurn()}};
+  if(all)S.ended=true;
+  setTimeout(()=>$("win").classList.remove("hidden"),900);
+}
+$("winNew").onclick=()=>show("start");
+
+/* ---------- Paneller ---------- */
+function renderTiles(){
+  S.tiles.forEach(t=>{const e=$("t_"+t.key);if(!e||t.kind==="start"||t.kind==="obs")return;
+    const who=S.players.filter(p=>p.done.has(t.key));const owners=S.players.filter(p=>p.ms.includes(t.mk));
+    e.classList.toggle("done",owners.length>0&&owners.every(p=>p.done.has(t.key)));
+    const ck=e.querySelector(".ck");if(ck)ck.innerHTML=S.players.length>1?who.map(p=>`<i style="--c:${PCOL[p.i]}">${p.i+1}</i>`).join(""):(who.length?`<i style="--c:var(--ok)">✓</i>`:"");
+  });
+}
+function renderTasks(){
+  const p=cur();
+  $("tasks").innerHTML=p.ms.map(k=>{const m=M[k];const nx=nextOf(p,k);
+    const ts=[...S.tiles.filter(t=>t.mk===k&&t.kind==="item").sort((a,b)=>a.idx-b.idx),...S.tiles.filter(t=>t.mk===k&&t.kind==="final")];
+    const ob=S.tiles.filter(t=>t.mk===k&&t.kind==="obs");
+    return `<div class="task" style="--c:${m.c}"><h4>${esc(m.name)} <i>${m.ordered?"sırayla":"istediğin sırayla"}</i>${mDone(p,k)?" ✅":""}</h4>
+    <div class="tl">${ts.map(t=>`<div class="ti ${p.done.has(t.key)?"ok":""} ${nx.includes(t)&&m.ordered?"next":""}">${pic(t,t.theme)}<small>${t.kind==="final"?"Son: ":""}${esc(t.label)} · ${RL[t.r]}${t.c+1}</small></div>`).join("")}
+    ${ob.map(t=>`<div class="ti">${pic(t,t.theme)}<small>⛔ Engel · ${RL[t.r]}${t.c+1}</small></div>`).join("")}</div></div>`}).join("");
+}
+function renderTurns(){
+  const t=$("turns");if(S.players.length<2){t.innerHTML="";t.classList.add("hidden");return}
+  t.classList.remove("hidden");
+  t.innerHTML=S.players.map(p=>`<button class="${p.i===S.turn?"on":""}" style="--c:${PCOL[p.i]}" data-i="${p.i}">${botSVG(PCOL[p.i])} Oyuncu ${p.i+1}${p.fin?" 🏆":""}</button>`).join("");
+}
+$("turns").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||S.running)return;S.turn=+b.dataset.i;renderAll()});
+function renderAll(){renderTurns();renderTasks();renderTiles();renderProg();$("sayBot").innerHTML=botSVG(PCOL[S.turn])}
+function say(t){$("say").textContent=t}
+
+/* ---------- Sayfa yenilenince seçimleri koru ---------- */
+function snap(){window.claude?.hot?.snapshot?.(()=>({mode:S.mode,sel:S.sel}))}
+function boot(d){if(d&&Array.isArray(d.sel))S.sel=d.sel.filter(k=>M[k]).slice(0,2);if(d&&(d.mode===1||d.mode===2))S.mode=d.mode;renderCards();snap()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
